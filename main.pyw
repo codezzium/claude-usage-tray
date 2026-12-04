@@ -24,6 +24,8 @@ POLL_SECONDS = 300
 MAX_POLL_SECONDS = 1800
 STALE_SECONDS = 2 * MAX_POLL_SECONDS + 60
 MIN_MANUAL_GAP_SECONDS = 60
+NETWORK_RETRY_SECONDS = 30
+NETWORK_RETRIES = 10
 LAYOUT_SECONDS = 2
 ERROR_ALREADY_EXISTS = 183
 INFINITE = 0xFFFFFFFF
@@ -153,6 +155,7 @@ class App:
         self.cooldown_until = 0.0
         self.last_was_ok = False
         self.consecutive_429 = 0
+        self.network_retries = NETWORK_RETRIES
         self.compact = settings.is_compact()
 
     def menu(self) -> pystray.Menu:
@@ -294,6 +297,9 @@ class App:
         except Exception as error:
             log.warning("poll failed: %r", error)
             self.error = type(error).__name__
+            if isinstance(error, urllib.error.URLError) and self.updated_at is None and self.network_retries > 0:
+                self.network_retries -= 1
+                return NETWORK_RETRY_SECONDS
             return self.interval
         self.error = None
         self.last_was_ok = True

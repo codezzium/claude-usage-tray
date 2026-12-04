@@ -60,8 +60,9 @@ The installer lands in `dist\ClaudeUsageTraySetup.exe`. Pushing a `v*` tag runs 
 
 ## How it works
 
-- Every 5 minutes it reads the access token from `%USERPROFILE%\.claude\.credentials.json`, the file Claude Code keeps, and calls `https://api.anthropic.com/api/oauth/usage`. The token is sent nowhere else.
-- It never uses the refresh token. When the access token expires, no new numbers arrive until you use Claude Code again and it refreshes the login.
+- Every 5 minutes it reads the access token from `%USERPROFILE%\.claude\.credentials.json`, the file Claude Code keeps, and calls `https://api.anthropic.com/api/oauth/usage`.
+- When the access token has expired, for example right after the computer starts, it renews the login the way Claude Code does: it takes the same lock folders Claude Code uses while refreshing (`%USERPROFILE%\.claude\.oauth_refresh.lock` and `%USERPROFILE%\.claude.lock`), sends the refresh token to `https://platform.claude.com/v1/oauth/token` and writes the new tokens back to the same file, so Claude Code keeps working with them. The tokens are sent nowhere else. If the refresh is rejected, it waits until you sign in to Claude Code again.
+- Right after Windows starts the network may not be ready. Until the first numbers arrive, a network error is retried every 30 seconds, up to 10 times.
 - Switching accounts in Claude Code needs no restart. The next poll picks up the new account.
 - The endpoint is rate limited. Polling once a minute got HTTP 429 after about half an hour, so the default is 5 minutes. On 429 it waits longer before the next try, up to 30 minutes. If a 429 comes right after a successful request, the normal interval doubles for good.
 - When a request fails, the icons keep the last numbers and the tooltip shows when they were updated. They turn into a grey `?` only when there is no data or it is over an hour old.
